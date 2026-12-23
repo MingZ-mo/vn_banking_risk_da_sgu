@@ -194,7 +194,7 @@ def generate_report(packages, sheet_summaries, deep_audit, report_path):
     lines.append("   - Áp dụng phương pháp điền khuyết theo chuỗi thời gian của từng ngân hàng (`groupby('Bank').ffill()`). Với các quý đầu 2018 chưa có quá khứ, sẽ đối chiếu truy xuất từ các sheet BCTC gốc tương ứng trong file `Data.xlsx`.")
     lines.append("3. **Xác nhận các chỉ số tài chính gốc**:")
     lines.append("   - Xác nhận file không có chỉ số `NIM` và không tự ý bịa ra `NIM`.")
-    lines.append("   - Trích xuất `ROE`, `Size`, `Equity`, `Du no`, `HDV` từ `Sheet1` dựa trên kiểm chứng toán học 3 đẳng thức ($\ln(\\text{Size})=\text{SIZE}$, $\text{Equity}/\text{Size}=\text{CAR}$, $\text{Du no}/\text{HDV}=\text{LDR}$).\n")
+    lines.append("   - Trích xuất `ROE`, `Size`, `Equity`, `Du no`, `HDV` từ `Sheet1` dựa trên kiểm chứng toán học 3 đẳng thức ($\\ln(\\text{Size})=\\text{SIZE}$, $\\text{Equity}/\\text{Size}=\\text{CAR}$, $\\text{Du no}/\\text{HDV}=\\text{LDR}$).\n")
     
     lines.append("---\n")
     lines.append("## 5. Kết Luận Bước 00\n")

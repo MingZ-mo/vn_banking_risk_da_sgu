@@ -29,7 +29,7 @@
 | `matplotlib` | `3.11.2` | `>= 3.7.0` | **PASSED** |
 | `seaborn` | `0.13.2` | `>= 0.12.0` | **PASSED** |
 | `openpyxl` | `3.1.5` | `>= 3.1.0` | **PASSED** |
-| `streamlit` | `1.38.0` | `>= 1.30.0` | **PASSED** |
+| `streamlit` | `1.67.0` | `>= 1.30.0` | **PASSED** |
 
 > [!NOTE]
 > Toàn bộ các thư viện cốt lõi cho Data Science, Kinh tế lượng (Econometrics), Machine Learning và Dashboard đều đã sẵn sàng.
@@ -91,7 +91,7 @@ File `Data.xlsx` bao gồm chính xác **13 sheets**. Bảng tổng hợp sơ b�
    - Áp dụng phương pháp điền khuyết theo chuỗi thời gian của từng ngân hàng (`groupby('Bank').ffill()`). Với các quý đầu 2018 chưa có quá khứ, sẽ đối chiếu truy xuất từ các sheet BCTC gốc tương ứng trong file `Data.xlsx`.
 3. **Xác nhận các chỉ số tài chính gốc**:
    - Xác nhận file không có chỉ số `NIM` và không tự ý bịa ra `NIM`.
-   - Trích xuất `ROE`, `Size`, `Equity`, `Du no`, `HDV` từ `Sheet1` dựa trên kiểm chứng toán học 3 đẳng thức ($\ln(\text{Size})=	ext{SIZE}$, $	ext{Equity}/	ext{Size}=	ext{CAR}$, $	ext{Du no}/	ext{HDV}=	ext{LDR}$).
+   - Trích xuất `ROE`, `Size`, `Equity`, `Du no`, `HDV` từ `Sheet1` dựa trên kiểm chứng toán học 3 đẳng thức ($\ln(\text{Size})=\text{SIZE}$, $\text{Equity}/\text{Size}=\text{CAR}$, $\text{Du no}/\text{HDV}=\text{LDR}$).
 
 ---
 

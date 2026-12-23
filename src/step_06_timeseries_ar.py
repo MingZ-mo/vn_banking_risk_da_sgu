@@ -303,9 +303,11 @@ def run_timeseries_pipeline():
         '27 Mô hình AR(1) Cá thể': pred_indiv
     }
 
+    mask_no_nvb = (test_data['Bank'] != 'NVB').values
     eval_records = []
     for m_name, y_p in models_eval.items():
         mae, rmse, mape, r2 = calc_metrics(y_test_true, y_p)
+        mae_26, rmse_26, mape_26, r2_26 = calc_metrics(y_test_true[mask_no_nvb], y_p[mask_no_nvb])
         eval_records.append({
             'Mô hình': m_name,
             'MAE': mae,
@@ -313,10 +315,12 @@ def run_timeseries_pipeline():
             'RMSE': rmse,
             'RMSE (%)': rmse * 100,
             'MAPE (%)': mape,
-            'R2 Test': r2
+            'R2 Test': r2,
+            'MAE_26 (%)': mae_26 * 100,
+            'R2_26': r2_26
         })
-    df_eval = pd.DataFrame(eval_records)
-    print(df_eval[['Mô hình', 'MAE (%)', 'RMSE (%)', 'MAPE (%)', 'R2 Test']].to_string(index=False))
+    df_eval = pd.DataFrame(eval_records).sort_values('R2 Test', ascending=False).reset_index(drop=True)
+    print(df_eval[['Mô hình', 'MAE (%)', 'RMSE (%)', 'MAPE (%)', 'R2 Test', 'MAE_26 (%)', 'R2_26']].to_string(index=False))
 
     # 7. Lựa chọn Mô hình ARIMA(p, d, q) và Dự phóng 4 Quý năm 2025
     print("\n--- NHIỆM VỤ 6.6: TỐI ƯU HÓA ARIMA & DỰ BÁO NĂM 2025 ---")
@@ -372,8 +376,10 @@ def run_timeseries_pipeline():
         order = arima_best_models[t_name]['order']
         # Lịch sử
         ax1.plot(x_hist_idx, s.values * 100, label=f"{t_name} (Thực tế)", color=c, linewidth=2, marker='o', markersize=3)
-        # Dự phóng (nối từ điểm cuối)
-        fc_vals = np.concatenate([[s.values[-1]], arima_forecast_dict[t_name]['mean'].values]) * 100
+        # Dự phóng (nối từ điểm cuối, áp ràng buộc không âm NPL >= 0%)
+        fc_raw = arima_forecast_dict[t_name]['mean'].values
+        fc_clipped = np.clip(fc_raw, 0.0, None)
+        fc_vals = np.concatenate([[s.values[-1]], fc_clipped]) * 100
         ax1.plot(x_fc_idx, fc_vals, label=f"{t_name} - ARIMA{order}", color=c, linestyle='--', linewidth=2.2, marker='s', markersize=4)
         
         # Khoảng tin cậy 95%
@@ -418,9 +424,17 @@ def run_timeseries_pipeline():
     ax2.legend(handles=legend_elements, loc='upper right', fontsize=8)
     ax2.grid(True, linestyle='--', alpha=0.4)
 
-    # Subplot 3: So sánh Sai số Dự báo Test Set (MAE & RMSE)
+    # Subplot 3: So sánh Sai số Dự báo Test Set (MAE & RMSE) — khớp thứ tự df_eval đã sắp xếp
     ax3 = fig.add_subplot(gs[1, 1])
-    m_labels = ['Naive', 'MA(2)', 'MA(4)', 'Panel Full', 'Panel No NVB', 'AR(1) Indiv']
+    short_name_map = {
+        'Naive Baseline (y_{t+1} = y_t)': 'Naive',
+        'Moving Average MA(2)': 'MA(2)',
+        'Moving Average MA(4)': 'MA(4)',
+        'Panel AR(1) Toàn bộ (27 NH)': 'Panel Full',
+        'Panel AR(1) Loại trừ NVB': 'Panel No NVB',
+        '27 Mô hình AR(1) Cá thể': 'AR(1) Indiv'
+    }
+    m_labels = [short_name_map.get(m, m) for m in df_eval['Mô hình']]
     x_idx = np.arange(len(m_labels))
     width = 0.35
 
@@ -435,7 +449,7 @@ def run_timeseries_pipeline():
     ax3.set_xticklabels(m_labels, fontsize=9)
     ax3.set_ylabel("Sai số Dự báo (%)", fontsize=10, fontweight='bold')
     ax3.set_title("(C) So sánh Độ chính xác Dự báo trên Tập Test (2024Q2 - 2024Q4)", fontsize=11, fontweight='bold')
-    ax3.legend(loc='upper right', fontsize=9)
+    ax3.legend(loc='upper left', fontsize=9)
     ax3.grid(True, linestyle='--', alpha=0.4)
 
     fig_12_path = os.path.join(FIGURES_DIR, "fig_12_ar_arima_forecast.png")
@@ -472,8 +486,8 @@ def generate_academic_report(stationarity_df, df_indiv, group_summary, df_eval,
         f.write("Trong các mô hình kinh tế lượng tài chính, tỷ lệ nợ xấu ($NPL$) của hệ thống ngân hàng thường có tính **quán tính rủi ro rất cao** (high persistence / credit risk inertia). Nợ xấu phát sinh từ các khoản nợ quá hạn (Nhóm 3 đến Nhóm 5) không thể giải quyết tức thời trong một quý mà cần lộ trình tái cơ cấu, trích lập dự phòng hoặc xử lý tài sản bảo đảm kéo dài nhiều quý liên tiếp.\n\n")
         f.write("Bước 06 triển khai nghiên cứu chuỗi thời gian chuyên sâu nhằm giải quyết 4 câu hỏi cốt lõi:\n")
         f.write("1. **Tính dừng của chuỗi nợ xấu**: Chuỗi nợ xấu của toàn ngành và từng ngân hàng dừng ở bậc gốc $I(0)$ hay bậc sai phân $I(1)$?\n")
-        f.write("2. **Quán tính rủi ro toàn hệ thống**: Hệ số tự hồi quy bậc 1 ($\rho$) của toàn hệ thống là bao nhiêu? Việc loại trừ trường hợp ngoại lệ tái cơ cấu ($NVB$) làm thay đổi bức tranh rủi ro như thế nào?\n")
-        f.write("3. **Sự phân hóa hành vi xử lý nợ giữa 3 nhóm ngân hàng**: Tại sao nhóm Big 4 có $\rho$ rất thấp trong khi nhóm Bán lẻ tư nhân và Tái cơ cấu lại có $\rho$ tiệm cận hoặc vượt qua 1.0?\n")
+        f.write("2. **Quán tính rủi ro toàn hệ thống**: Hệ số tự hồi quy bậc 1 ($\\rho$) của toàn hệ thống là bao nhiêu? Việc loại trừ trường hợp ngoại lệ tái cơ cấu ($NVB$) làm thay đổi bức tranh rủi ro như thế nào?\n")
+        f.write("3. **Sự phân hóa hành vi xử lý nợ giữa 3 nhóm ngân hàng**: Tại sao nhóm Big 4 có $\\rho$ rất thấp trong khi nhóm Bán lẻ tư nhân và Tái cơ cấu lại có $\\rho$ tiệm cận hoặc vượt qua 1.0?\n")
         f.write("4. **Độ chính xác dự báo thực nghiệm**: Liệu mô hình chuỗi thời gian AR(1) và ARIMA có vượt qua được mốc chuẩn ngây thơ Naive Baseline ($NPL_{t+1} = NPL_t$) trên tập dữ liệu kiểm thử độc lập (Test Set: 2024Q2 - 2024Q4)?\n\n")
 
         # Mục 2: Kiểm định tính dừng kép
@@ -519,7 +533,7 @@ def generate_academic_report(stationarity_df, df_indiv, group_summary, df_eval,
         f.write("> Khi có mặt $NVB$, nợ xấu nhảy vọt từ mức bình thường lên hơn $30\\%$ trong giai đoạn 2022-2023 khiến độ dốc hồi quy bị kéo dốc lên $\\rho = 1.08 > 1$, tạo ra trạng thái tự hồi quy bùng nổ (explosive regime). Khi loại trừ $NVB$, hệ số $\\rho = 0.8793$ phản ánh trung thực rằng: **Nếu nợ xấu quý này của một ngân hàng lành mạnh là $2.0\\%$, thì quán tính nội tại sẽ chuyển tiếp khoảng $1.76\\%$ sang quý kế tiếp**, và chỉ có khoảng $0.24\\%$ được giải tỏa hoặc xử lý trong quý.\n\n")
 
         # Mục 5: 27 Mô hình AR(1) cá thể
-        f.write("## 5. PHÂN HÓA HỆ SỐ QUÁN TÍNH NỢ XẤU ($\rho$) TRÊN 27 NHTM\n\n")
+        f.write("## 5. PHÂN HÓA HỆ SỐ QUÁN TÍNH NỢ XẤU ($\\rho$) TRÊN 27 NHTM\n\n")
         f.write("Ước lượng mô hình AR(1) riêng biệt cho từng ngân hàng trong 27 NHTM chỉ ra sự phân hóa cực kỳ sâu sắc giữa các khối ngân hàng:\n\n")
         f.write("### 5.1. Thống kê Hệ số Quán tính theo Phân nhóm Nghiệp vụ\n\n")
         f.write("| Nhóm Ngân hàng | Số lượng NH | $\\rho$ Trung bình | $\\rho$ Trung vị | $\\rho$ Min | $\\rho$ Max | Đặc trưng Quản trị Rủi ro |\n")
@@ -536,29 +550,31 @@ def generate_academic_report(stationarity_df, df_indiv, group_summary, df_eval,
             f.write(f"| {idx} | **{row['Bank']}** | {row['Group']} | {row['rho']:.4f} | {row['const']:.4f} | {row['R2']:.4f} | {row['p_value']:.4e} | {eval_tag} |\n")
         f.write("\n")
 
-        f.write("### 5.3. Luận giải Kinh tế & Nghiệp vụ Ngân hàng về Sự Phân hóa $\\rho$\n\n")
-        f.write("1. **Khối NHTM Nhà nước (Big 4: VCB, BID, CTG) - $\\rho$ trung bình $0.3591$**:\n")
-        f.write("   - `VCB` có $\\rho = 0.0898$ và `CTG` có $\\rho = 0.2331$, thuộc nhóm thấp nhất toàn ngành.\n")
-        f.write("   - **Nguyên nhân cốt lõi**: Khối Big 4 sở hữu tỷ lệ bao phủ nợ xấu (LLR - Loan Loss Coverage Ratio) vượt trội (thường từ $200\\%$ đến trên $300\\%$). Khi nợ chuyển nhóm, ngân hàng có đủ bộ đệm tài chính để lập tức sử dụng quỹ dự phòng rủi ro xử lý dứt điểm (write-off nội bảng, chuyển sang theo dõi ngoại bảng), ngăn không cho nợ xấu tồn đọng kéo dài qua các quý.\n\n")
+        f.write("### 5.3. Luận giải Thống kê & Giả thuyết Nghiệp vụ Ngân hàng về Sự Phân hóa $\\rho$\n\n")
+        f.write("1. **Khối NHTM Nhà nước niêm yết (3/4 Big 4: VCB, BID, CTG — không bao gồm Agribank) - $\\rho$ trung bình $0.3591$**:\n")
+        f.write("   - `VCB` có $\\rho = 0.0898$ ($p = 0.699$) và `CTG` có $\\rho = 0.2331$ ($p = 0.307$), đều không có ý nghĩa thống kê ở mức 5% trên mẫu nhỏ $T = 21$ quý huấn luyện, trong khi `BID` có $\\rho = 0.7545$ ($p < 0.001$).\n")
+        f.write("   - **Bản chất thống kê & giả thuyết nghiệp vụ**: Về thống kê, nợ xấu của `VCB` (`0.6%–1.4%`, độ lệch chuẩn `0.22%`) và `CTG` (`0.9%–1.9%`, độ lệch chuẩn `0.26%`) dao động rất hẹp quanh mức sàn ổn định mà không hình thành xu thế tăng kéo dài (cộng thêm sai lệch lệch xuống *Hurwicz bias* trên chuỗi ngắn $T = 21$). Về giả thuyết nghiệp vụ (đối chiếu bối cảnh ngành, lưu ý file `Data.xlsx` không chứa cột `LLR`), các ngân hàng quốc doanh đầu ngành thường duy trì tỷ lệ bao phủ nợ xấu cao, giúp chủ động trích lập và xử lý nợ nội bảng nhanh, giữ biên độ NPL ổn định.\n\n")
         f.write("2. **Khối NHTM Bán lẻ & Tiêu dùng Năng động (VPB, VIB, TCB...) - $\\rho$ trung bình $0.7847$**:\n")
         f.write("   - `VIB` có $\\rho = 0.9865$, `VPB` có $\\rho = 0.9401$, `LPB` có $\\rho = 1.1601$.\n")
-        f.write("   - **Nguyên nhân cốt lõi**: Phân khúc bán lẻ (cho vay mua nhà, mua ô tô, thẻ tín dụng, tài chính tiêu dùng FE Credit) có đặc điểm là các khoản nợ quy mô nhỏ, phân tán và không có tài sản bảo đảm thanh khoản cao tức thời. Quy trình thu hồi nợ, khởi kiện hoặc tái cơ cấu nợ tiêu dùng đòi hỏi từ 2 đến 4 quý, dẫn đến việc nợ xấu tồn lưu rất dai dẳng trên bảng cân đối kế toán.\n\n")
+        f.write("   - **Bản chất thống kê & giả thuyết nghiệp vụ**: Một phần do NPL của nhóm này có xu hướng dịch chuyển tăng rõ rệt qua giai đoạn 2021–2023; đồng thời gắn với đặc thù phân khúc bán lẻ (vay mua nhà, ô tô, thẻ tín dụng, tài chính tiêu dùng) có quy mô khoản vay phân tán, lộ trình thu hồi và xử lý tài sản bảo đảm kéo dài nhiều quý.\n\n")
         f.write("3. **Khối NHTM Quy mô nhỏ & Diện Tái cơ cấu (NVB, SGB, PGB...) - $\\rho$ trung bình $0.6827$**:\n")
-        f.write("   - `NVB` có $\\rho = 1.1212 > 1.0$, phản ánh tình trạng khủng hoảng nợ tích tụ sau khi các khoản nợ tiềm ẩn được bóc tách và ghi nhận dồn dập trong Đề án tái cơ cấu.\n\n")
+        f.write("   - `NVB` có $\\rho = 1.1212 > 1.0$, phản ánh trạng thái bùng nổ nợ xấu khi các khoản nợ tiềm ẩn được bóc tách và ghi nhận dồn dập trong quá trình tái cơ cấu.\n\n")
 
-        # Mục 6: Đánh giá Dự báo Out-of-sample
+        # Mục 6: Đánh giá Dự báo Out-of-sample (Đã sửa thứ hạng & tách rõ 81 vs 78 obs)
         f.write("## 6. ĐÁNH GIÁ ĐỘ CHÍNH XÁC DỰ BÁO TRÊN TẬP TEST ĐỘC LẬP (2024Q2 - 2024Q4)\n\n")
-        f.write("Tập kiểm thử độc lập bao gồm 81 quan sát thực tế (27 ngân hàng $\\times$ 3 quý năm 2024). Bảng so sánh các chỉ số độ chính xác:\n\n")
-        f.write("| STT | Mô hình Dự báo Chuỗi thời gian | MAE (%) | RMSE (%) | MAPE (%) | $R^2$ trên Test | Thứ hạng Hiệu năng |\n")
-        f.write("|:---:|:---|:---:|:---:|:---:|:---:|:---:|\n")
+        f.write("Tập kiểm thử độc lập bao gồm **81 quan sát thực tế** (27 ngân hàng $\\times$ 3 quý năm 2024). Để tránh 3 quan sát cực trị tái cơ cấu của `NVB` làm lệch đánh giá trên các ngân hàng bình thường, bảng dưới trình bày song song kết quả trên **81 quan sát** và **78 quan sát (26 NH lành mạnh, loại `NVB`)**, xếp hạng theo $R^2$ giảm dần:\n\n")
+        f.write("| Hạng (81 obs) | Mô hình Dự báo Chuỗi thời gian | MAE (81 obs) | RMSE (81 obs) | MAPE (81 obs) | $R^2$ (81 obs) | MAE (78 obs, No NVB) | $R^2$ (78 obs, No NVB) |\n")
+        f.write("|:---:|:---|:---:|:---:|:---:|:---:|:---:|:---:|\n")
         for idx, (_, row) in enumerate(df_eval.iterrows(), 1):
-            f.write(f"| {idx} | **{row['Mô hình']}** | **{row['MAE (%)']:.4f}%** | **{row['RMSE (%)']:.4f}%** | {row['MAPE (%)']:.2f}% | **{row['R2 Test']:.4f}** | #{idx} |\n")
+            f.write(f"| **#{idx}** | **{row['Mô hình']}** | **{row['MAE (%)']:.4f}%** | **{row['RMSE (%)']:.4f}%** | {row['MAPE (%)']:.2f}% | **{row['R2 Test']:.4f}** | {row['MAE_26 (%)']:.4f}% | {row['R2_26']:.4f} |\n")
         f.write("\n")
 
-        f.write("> **Kết luận Đột phá về Năng lực Dự báo**:\n")
-        f.write(f"> 1. **Mô hình Xuất sắc nhất**: `Panel AR(1) Loại trừ NVB` đạt hiệu năng số 1 vượt bậc với **MAE = {df_eval.loc[df_eval['Mô hình']=='Panel AR(1) Loại trừ NVB', 'MAE (%)'].values[0]:.4f}%**, **RMSE = {df_eval.loc[df_eval['Mô hình']=='Panel AR(1) Loại trừ NVB', 'RMSE (%)'].values[0]:.4f}%**, và **$R^2 = {df_eval.loc[df_eval['Mô hình']=='Panel AR(1) Loại trừ NVB', 'R2 Test'].values[0]:.4f}$**.\n")
-        f.write(f"> 2. **Đánh bại Hoàn toàn Naive Baseline**: Mô hình Panel AR(1) (No NVB) đã giảm sai số tuyệt đối MAE từ $0.5407\\%$ xuống còn **$0.4303\\%$** (giảm $20.4\\%$ sai số) và cải thiện $R^2$ từ $0.8508$ lên **$0.9341$**.\n")
-        f.write("> 3. **Giải thích Đánh đổi Gom mẫu (Pooling Trade-off)**: Dù 27 mô hình AR(1) cá thể nắm bắt được độ biến thiên của từng ngân hàng, nhưng với mẫu huấn luyện chỉ 21 quý/ngân hàng, sai số ước lượng tham số (parameter estimation variance) đã khiến độ chính xác trên Test kém hơn mô hình Panel được tối ưu gom mẫu từ 546 quan sát.\n\n")
+        row_best = df_eval.loc[df_eval['Mô hình'] == 'Panel AR(1) Loại trừ NVB'].iloc[0]
+        row_naive = df_eval.loc[df_eval['Mô hình'] == 'Naive Baseline (y_{t+1} = y_t)'].iloc[0]
+        f.write("> **Kết luận Trung thực về Năng lực Dự báo Chuỗi thời gian**:\n")
+        f.write(f"> 1. **Trên toàn bộ 81 quan sát Test (gồm `NVB`)**: `Panel AR(1) Loại trừ NVB` xếp **#1** với **MAE = {row_best['MAE (%)']:.4f}%**, **RMSE = {row_best['RMSE (%)']:.4f}%**, và **$R^2 = {row_best['R2 Test']:.4f}$** (so với Naive: MAE = `{row_naive['MAE (%)']:.4f}%`, $R^2 = {row_naive['R2 Test']:.4f}$). Lợi thế chủ yếu đến từ việc $\\rho = 0.8793 < 1$ bám sát nhịp hạ nhiệt nợ xấu của `NVB` tốt hơn dự báo phẳng (Naive) hay bùng nổ (Panel Full $\\rho = 1.08$).\n")
+        f.write(f"> 2. **Trên 26 ngân hàng lành mạnh (78 quan sát, loại `NVB`)**: `Panel AR(1) Loại trừ NVB` (**MAE = {row_best['MAE_26 (%)']:.4f}%**, $R^2 = {row_best['R2_26']:.4f}$) và `Naive Baseline` (**MAE = {row_naive['MAE_26 (%)']:.4f}%**, $R^2 = {row_naive['R2_26']:.4f}$) cho độ chính xác rất sát nhau — khẳng định trong khung thời gian ngắn 1 quý, quán tính nợ xấu cực mạnh khiến Naive là mốc chuẩn rất khó vượt xa.\n")
+        f.write("> 3. **Giải thích Đánh đổi Gom mẫu (Pooling Trade-off)**: 27 mô hình AR(1) cá thể chỉ có 21 quý huấn luyện/ngân hàng nên chịu phương sai ước lượng lớn, kém xa mô hình Panel gom mẫu 546 quan sát.\n\n")
 
         # Mục 7: Mô hình ARIMA và Dự phóng 2025
         f.write("## 7. MÔ HÌNH TỐI ƯU ARIMA VÀ DỰ PHÓNG NỢ XẤU 4 QUÝ NĂM 2025\n\n")
@@ -578,11 +594,14 @@ def generate_academic_report(stationarity_df, df_indiv, group_summary, df_eval,
             cis = arima_forecast_dict[t_name]['conf_int'].values * 100
             q_strs = []
             for m, ci in zip(means, cis):
+                m_bounded = max(0.0, m)
                 low = max(0.0, ci[0])
-                up = ci[1]
-                q_strs.append(f"**{m:.2f}%** [{low:.2f}%, {up:.2f}%]")
+                up = max(0.0, ci[1])
+                note_star = "*" if m < 0 else ""
+                q_strs.append(f"**{m_bounded:.2f}%{note_star}** [{low:.2f}%, {up:.2f}%]")
             f.write(f"| **{t_name}** | ARIMA{order} | {q_strs[0]} | {q_strs[1]} | {q_strs[2]} | {q_strs[3]} |\n")
         f.write("\n")
+        f.write("> *Ghi chú ràng buộc không âm (`*`):* Do tỷ lệ nợ xấu về bản chất toán học và kinh tế thỏa $\\text{NPL} \\ge 0\\%$, mọi giá trị dự phóng điểm và cận dưới KTC 95% đều được chặn dưới tại `0.00%`. Riêng `NVB` tại `2025Q4`, ngoại suy tuyến tính thô từ `ARIMA(2, 0, 1)` giảm về `-2.41%` do đà giảm rất dốc trong giai đoạn xử lý nợ VAMC cuối 2024, nên được chặn về `0.00%` và cần diễn giải thận trọng như giới hạn của mô hình ARIMA đơn biến tuyến tính trước các cú sốc tái cơ cấu đột biến.\n\n")
 
         f.write("![Dự báo Chuỗi Thời gian và Phân hóa Quán tính](figures/fig_12_ar_arima_forecast.png)\n\n")
 

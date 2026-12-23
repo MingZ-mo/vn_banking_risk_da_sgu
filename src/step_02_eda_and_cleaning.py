@@ -397,7 +397,9 @@ def generate_step02_report(stats_raw, stats_clean, outliers_df, bounds_dict, rep
     lines.append("\n### 2.2. Thống kê mô tả sau khi xử lý ngoại lệ 3-Sigma Strict:\n")
     lines.append(stats_clean.round(4).to_markdown(index=False))
     
-    lines.append("\n> [!NOTE]\n> **Nhận xét chuyển biến phân phối**: Sau khi áp dụng quy tắc 3-Sigma, độ lệch (Skewness) của `NPL` giảm từ 6.81 xuống mức phân phối chuẩn hơn, và Kurtosis giảm mạnh giúp loại bỏ hiện tượng đuôi phân phối quá dày (Fat Tail), đảm bảo đáp ứng giả định phân phối chuẩn phần dư trong hồi quy OLS.\n")
+    npl_skew_before = stats_raw.loc[stats_raw['Biến số'] == 'NPL', 'Skewness'].values[0]
+    npl_skew_after = stats_clean.loc[stats_clean['Biến số'] == 'NPL', 'Skewness'].values[0]
+    lines.append(f"\n> [!NOTE]\n> **Nhận xét chuyển biến phân phối**: Sau khi áp dụng quy tắc 3-Sigma, độ lệch (Skewness) của `NPL` giảm từ {npl_skew_before:.2f} xuống {npl_skew_after:.2f}, và Kurtosis giảm mạnh giúp loại bỏ hiện tượng đuôi phân phối quá dày (Fat Tail), làm nền tảng đối chứng cho giả định phân phối chuẩn phần dư trong hồi quy OLS.\n")
 
     # 3. Bảng Outliers 3-sigma
     lines.append("## 3. Nhật Ký Chi Tiết Các Điểm Ngoại Lệ 3-Sigma & Giải Thích Bản Chất Kinh Tế\n")

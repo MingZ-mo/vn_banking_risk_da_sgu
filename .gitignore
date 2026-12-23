@@ -33,3 +33,14 @@ desktop.ini
 
 # Streamlit credentials / secrets
 .streamlit/secrets.toml
+
+# Local workspace & non-project files
+.agent/
+.agents/
+a-workSpace/
+docs/
+da_for_dogs.md
+skills-lock.json
+
+# Office temporary lock files
+~$*

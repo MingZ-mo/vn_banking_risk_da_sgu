@@ -560,8 +560,8 @@ def generate_step04_report(results_df, model_objects, report_path):
     lines.append("1. **So sánh với Baseline Model (Tiêu chí bắt buộc của Thầy)**:")
     lines.append("   - **Mean Predictor** thất bại hoàn toàn trên dữ liệu bảng: $R^2_{\\text{Test}} = -0.0572$, sai số MAE lên tới $1.49\\%$.")
     lines.append("   - **Naive Forecast** ($y_{t+1} = \\text{NPL}_t$) là một Baseline cực mạnh với $R^2_{\\text{Test}} = 0.8508$ và $\\text{MAE} = 0.54\\%$. Điều này chứng minh nợ xấu có tính quán tính rất cao qua từng quý.")
-    lines.append("   - **Random Forest** là mô hình xuất sắc nhất toàn diện, vượt qua cả Naive Forecast khi đạt $R^2_{\\text{Test}} = 0.8804$ và $\\text{MAE} = 0.49\\%$ (sai số dưới 5 điểm cơ bản).")
-    lines.append("   - **Mô hình OLS Business Model** đạt $R^2_{\\text{Train}} = 0.9171$ và $R^2_{\\text{Test}} = 0.7499$, cung cấp phương trình kinh tế sáng rõ, dễ giải thích và có ý nghĩa thống kê cao.\n")
+    lines.append("   - **Random Forest** là mô hình phi tuyến nổi bật trong nhóm 8 mô hình ở Bước 04, vượt Naive trên toàn bộ 81 quan sát Test khi đạt $R^2_{\\text{Test}} = 0.8804$ và $\\text{MAE} = 0.495\\%$ (~49.5 điểm cơ bản / bps).")
+    lines.append("   - **Mô hình OLS Business Model (27 NH - có NVB)** đạt $R^2_{\\text{Train}} = 0.9171$ và $R^2_{\\text{Test}} = 0.7579$ (lưu ý: do tập Train còn chứa ngoại lệ `NVB`, hệ số trễ bị kéo lên `1.0689 > 1`; Bước 05 sẽ kiểm định HC3 và Bước 08 bổ sung đối chứng **OLS Loại trừ NVB** cho thấy $R^2_{\\text{Test}}$ tăng vọt lên `0.9411` và 3 biến `TUI`, `CPI`, `Credit_Growth` có ý nghĩa chặt).\n")
 
     # 3. Phương trình hồi quy OLS Business Model
     lines.append("## 3. Bảng Tham Số Phương Trình Hồi Quy OLS (Mô Hình Cơ Sở Nghiệp Vụ)\n")
@@ -589,8 +589,8 @@ def generate_step04_report(results_df, model_objects, report_path):
     lines.append("### 3.2. Diễn giải ý nghĩa kinh tế các hệ số hồi quy (Độ nhạy rủi ro):")
     lines.append(f"1. **Biến `NPL` ($B = +{ols_biz.params['NPL']:.4f}$, $t = {ols_biz.tvalues['NPL']:.2f}$, $p < 0.0001$)**:")
     lines.append("   - Trong điều kiện các yếu tố khác không đổi, khi tỷ lệ nợ xấu quý hiện tại tăng thêm $1\\%$ (0.01), tỷ lệ nợ xấu quý kế tiếp có xu hướng tăng thêm $1.069\\%$ (0.01069). Hệ số lớn hơn 1 phản ánh tính chất tích tụ nợ xấu qua thời gian.")
-    lines.append(f"2. **Biến An toàn vốn `CAR` ($B = {ols_biz.params['CAR']:.4f}$, $t = {ols_biz.tvalues['CAR']:.2f}$, $p = 0.050$)**:")
-    lines.append("   - Tỷ lệ Vốn CSH trên Tổng tài sản có tác động nghịch biến đến nợ xấu. Ngân hàng củng cố tỷ lệ an toàn vốn thêm $1\\%$ giúp kìm hãm tỷ lệ nợ xấu quý tới giảm khoảng $0.024\\%$.")
+    lines.append(f"2. **Biến Proxy An toàn vốn `CAR` (`VCSH/Tổng tài sản`, $B = {ols_biz.params['CAR']:.4f}$, $t = {ols_biz.tvalues['CAR']:.2f}$, $p = 0.050$)**:")
+    lines.append("   - Tỷ lệ Vốn CSH trên Tổng tài sản (`Equity/Assets`, không phải CAR chuẩn Basel II tính theo tài sản có rủi ro RWA) có liên hệ nghịch biến nhẹ đến nợ xấu kỳ tới (lưu ý: ở Bước 05 sau hiệu chỉnh HC3, $p_{\\text{HC3}} = 0.065$).")
     lines.append(f"3. **Biến Thanh khoản `LDR` ($B = {ols_biz.params['LDR']:.4f}$, $t = {ols_biz.tvalues['LDR']:.2f}$, $p = 0.029$)**:")
     lines.append("   - Hệ số mang dấu âm có ý nghĩa thống kê trong giai đoạn nghiên cứu, phản ánh các ngân hàng có thanh khoản dồi dào tập trung cho vay khách hàng tốt.")
     lines.append(f"4. **Biến Chu kỳ Hậu COVID `Macro_Regime_Post_COVID` ($B = +{ols_biz.params['Macro_Regime_Post_COVID']:.4f}$, $p = 0.038$)**:")

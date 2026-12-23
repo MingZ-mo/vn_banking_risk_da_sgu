@@ -460,11 +460,11 @@ def generate_academic_report(bank_df, survey_df, loadings_df, pca, name_map_k3, 
         f.write("1. `SIZE`: Quy mô log tự nhiên tổng tài sản (Đại diện sức mạnh mạng lưới và khả năng huy động vốn).\n")
         f.write("2. `ROA`: Tỷ suất sinh lời trên tổng tài sản (Đo lường năng lực khai thác tài sản).\n")
         f.write("3. `ROE`: Tỷ suất sinh lời trên vốn chủ sở hữu (Đo lường hiệu quả sinh lời cho cổ đông).\n")
-        f.write("4. `CAR`: Tỷ lệ vốn chủ sở hữu / Tổng tài sản (Proxy an toàn vốn và bộ đệm chống sốc tài chính).\n")
+        f.write("4. `CAR`: Tỷ lệ vốn chủ sở hữu / Tổng tài sản (`Equity/Assets` — Proxy bộ đệm vốn từ BCTC công khai, khác với hệ số CAR Basel II tính trên tài sản có rủi ro RWA).\n")
         f.write("5. `LDR`: Tỷ lệ dư nợ cho vay / Tiền gửi khách hàng (Đo lường mức độ sử dụng vốn và rủi ro thanh khoản).\n")
         f.write("6. `CIR`: Tỷ lệ chi phí hoạt động / Tổng thu nhập (Đo lường hiệu quả quản trị vận hành và tối ưu hóa bộ máy).\n")
         f.write("7. `NPL`: Tỷ lệ nợ xấu bình quân (Đo lường rủi ro tín dụng danh mục hiện hữu).\n")
-        f.write("8. `rho_NPL`: Hệ số quán tính nợ xấu từ mô hình AR(1) ở Bước 06 (Đo lường tốc độ xử lý nợ dứt điểm so với nguy cơ nợ xấu bám dai dẳng kéo dài qua nhiều quý).\n\n")
+        f.write("8. `rho_NPL`: Hệ số quán tính nợ xấu từ mô hình AR(1) ở Bước 06 (ước lượng trên tập Train `2018Q2–2023Q2`, trong khi 7 chỉ số tĩnh tính trung bình toàn giai đoạn `2018Q1–2024Q4` để mô tả hồ sơ sức khỏe dài hạn).\n\n")
 
         # Mục 2: Cơ sở Lý thuyết & Hướng dẫn cho Newbie
         f.write("## 2. NGUYÊN LÝ THUẬT TOÁN & BỘ TIÊU CHUẨN ĐÁNH GIÁ (DÀNH CHO NEWBIE)\n\n")
@@ -491,12 +491,18 @@ def generate_academic_report(bank_df, survey_df, loadings_df, pca, name_map_k3, 
         f.write("| Số cụm ($k$) | WCSS / Inertia | Silhouette (K-Means) | Davies-Bouldin (K-Means) | Silhouette (Ward) | Davies-Bouldin (Ward) | Nhận xét Cấu trúc Cụm |\n")
         f.write("|:---:|:---:|:---:|:---:|:---:|:---:|:---|\n")
         for _, r in survey_df.iterrows():
-            f.write(f"| **k = {int(r['k'])}** | {r['WCSS_Inertia']:.2f} | **{r['Silhouette_KMeans']:.4f}** | **{r['DaviesBouldin_KMeans']:.4f}** | {r['Silhouette_Ward']:.4f} | {r['DaviesBouldin_Ward']:.4f} | {'Tối ưu chỉ số Davies-Bouldin' if r['k']==3 else ('Tách bạch Big 4 vs Bán lẻ' if r['k']==4 else 'Phân mảnh nhỏ')} |\n")
+            note_k = (
+                'Silhouette cao nhất (phân đôi thô)' if r['k'] == 2 else
+                ('Tối ưu Davies-Bouldin (k nhỏ)' if r['k'] == 3 else
+                 ('Cân bằng nghiệp vụ: tách Big 4 & SHB vs Bán lẻ' if r['k'] == 4 else 'Phân mảnh nhỏ'))
+            )
+            f.write(f"| **k = {int(r['k'])}** | {r['WCSS_Inertia']:.2f} | **{r['Silhouette_KMeans']:.4f}** | **{r['DaviesBouldin_KMeans']:.4f}** | {r['Silhouette_Ward']:.4f} | {r['DaviesBouldin_Ward']:.4f} | {note_k} |\n")
         f.write("\n")
 
-        f.write("> **Quyết định Học thuật Chọn lựa Cấu hình Gom cụm**:\n")
-        f.write("> 1. **Cấu hình $k = 3$ (Tối ưu Thống kê)**: Đạt chỉ số Davies-Bouldin thấp nhất ($0.8851$), WCSS giảm mạnh từ $141.25$ xuống $103.21$. Cấu hình này chia hệ thống thành 3 tầng: (1) Nhóm Ngân hàng Dẫn đầu quy mô lớn & sinh lời cao (15 NH), (2) Nhóm Ngân hàng Nhỏ & Trung bình (11 NH), và (3) Ngân hàng Ngoại lệ Tái cơ cấu (NVB).\n")
-        f.write("> 2. **Cấu hình $k = 4$ (Đột phá về Nghiệp vụ Ngân hàng)**: Giữ nguyên mức Silhouette Score rất tốt ($0.2793$, cao hơn cả $k=3$), WCSS giảm tiếp xuống $80.75$. Điều giá trị nhất là $k=4$ **tách đôi nhóm 15 ngân hàng dẫn đầu** thành: (A) Nhóm Trụ cột Quy mô Khổng lồ (Big 4: VCB, BID, CTG, SHB với đòn bẩy cao, xử lý nợ cực nhanh $\\rho \\approx 0.41$) và (B) Nhóm Tư nhân Bán lẻ Năng động (VPB, VIB, TCB, ACB, MBB, HDB, TPB, OCB với ROA kỷ lục $2.16\\%$ nhưng quán tính nợ dai dẳng $\\rho \\approx 0.84$).\n\n")
+        f.write("> **Quyết định Học thuật & Đánh giá Trung thực Chất lượng Gom cụm**:\n")
+        f.write("> 1. **Đánh giá mức độ tách cụm (Silhouette Score):** Giá trị Silhouette đạt cao nhất tại $k = 2$ ($0.2872$), đạt $0.2769$ tại $k = 3$ và tăng nhẹ lên **$0.2793$ tại $k = 4$**. Theo chuẩn định lượng của Kaufman & Rousseeuw, ngưỡng $0.25 - 0.50$ cho thấy **cấu trúc phân tách ở mức trung bình–yếu (có vùng chuyển tiếp/chồng lấn ở biên cụm)** — phản ánh đúng bản chất thị trường ngân hàng Việt Nam chuyển dịch liên tục theo quy mô và chiến lược kinh doanh thay vì tách rời hoàn toàn.\n")
+        f.write("> 2. **Cấu hình $k = 3$ (Tối ưu Davies-Bouldin trong nhóm $k$ nhỏ):** Đạt `DB = 0.8851`, WCSS giảm mạnh từ $141.25$ xuống $103.21$, chia hệ thống thành 3 tầng: Dẫn đầu (15 NH), Nhỏ/TB (11 NH), và Ngoại lệ tái cơ cấu (`NVB`).\n")
+        f.write("> 3. **Cấu hình $k = 4$ (Lựa chọn chính vì ý nghĩa nghiệp vụ rõ nét):** Silhouette ($0.2793$) nhỉnh hơn $k = 3$, WCSS giảm tiếp xuống $80.75$, và **tách đôi nhóm dẫn đầu** thành: (A) Cụm Trụ cột Quy mô lớn gồm 3 NHTM Nhà nước niêm yết (`VCB`, `BID`, `CTG` — tập dữ liệu không gồm Agribank) cùng `SHB` ($\\rho_{\\text{mean}} = 0.41$) và (B) Cụm Tư nhân Bán lẻ Năng động (10 NH: `VPB`, `VIB`, `TCB`, `ACB`, `MBB`, `HDB`, `TPB`, `OCB`, `LPB`, `MSB` với ROA bình quân $2.16\\%$, $\\rho_{\\text{mean}} = 0.84$).\n\n")
 
         # Mục 4: Giảm chiều PCA 2D và Factor Loadings
         f.write("## 4. PHÂN TÍCH THÀNH PHẦN CHÍNH (PCA 2D) VÀ BIPLOT FACTOR LOADINGS\n\n")
@@ -545,10 +551,10 @@ def generate_academic_report(bank_df, survey_df, loadings_df, pca, name_map_k3, 
         f.write("\n")
 
         f.write("### 5.1. Phân tích Chi tiết Từng Cụm Ngân hàng\n\n")
-        f.write("#### Cụm 0: Nhóm Trụ cột Quy mô Khổng lồ (Big 4 & SHB - 4 ngân hàng)\n")
-        f.write("- **Thành viên**: `BID`, `CTG`, `VCB`, `SHB`.\n")
-        f.write("- **Hồ sơ tài chính**: Tổng tài sản trung bình **1,313,929 Tỷ VNĐ** (chiếm trên $50\\%$ tổng quy mô hệ thống). Tỷ lệ sinh lời ổn định (ROA $1.21\\%$, ROE $18.91\\%$). Hiệu quả chi phí vượt bậc (CIR thấp nhất ngành $32.57\\%$ nhờ lợi thế quy mô mạng lưới).\n")
-        f.write("- **Đặc trưng quản trị rủi ro**: Tỷ lệ nợ xấu thấp nhất ngành ($1.60\\%$). Điểm cốt lõi là **quán tính nợ xấu cực thấp** ($\\rho = 0.41$). Khối Big 4 có tỷ lệ bao phủ nợ xấu ($LLR > 200\\%-300\\%$), cho phép chủ động dùng quỹ dự phòng xóa nợ nội bảng (write-off) đưa ra theo dõi ngoại bảng chỉ sau 1 quý, triệt tiêu quán tính tích tụ nợ.\n\n")
+        f.write("#### Cụm 0: Nhóm Trụ cột Quy mô Khổng lồ (3 Big 4 niêm yết & SHB - 4 ngân hàng)\n")
+        f.write("- **Thành viên**: `BID`, `CTG`, `VCB` (3 NHTM Nhà nước niêm yết, không gồm Agribank) và `SHB` (NHTM tư nhân quy mô lớn có tỷ lệ đòn bẩy và CIR tương đồng).\n")
+        f.write("- **Hồ sơ tài chính**: Tổng tài sản trung bình **1,313,929 Tỷ VNĐ** (chiếm trên $50\\%$ tổng quy mô hệ thống). Tỷ lệ sinh lời ổn định (ROA $1.21\\%$, ROE $18.91\\%$). Hiệu quả chi phí vượt bậc (CIR thấp nhất ngành $32.57\\%$ nhờ lợi thế quy mô mạng lưới). Tỷ lệ vốn CSH/TTS (`CAR` proxy) đạt $6.39\\%$.\n")
+        f.write("- **Đặc trưng quản trị rủi ro**: Tỷ lệ nợ xấu thấp nhất ngành ($1.60\\%$) và **quán tính nợ xấu trung bình thấp** ($\\rho = 0.41$). Trong đó `VCB` (`0.6%–1.4%`) và `CTG` (`0.9%–1.9%`) duy trì biên độ NPL cực hẹp nên $\\rho$ cá thể rất thấp (giả thuyết nghiệp vụ phù hợp thực tiễn ngành là năng lực trích lập dự phòng và xử lý nợ mạnh, dù file `Data.xlsx` chưa có cột `LLR`).\n\n")
 
         f.write("#### Cụm 2: Nhóm Tư nhân Bán lẻ Năng động & Sinh lời Cao (10 ngân hàng)\n")
         f.write("- **Thành viên**: `ACB`, `HDB`, `LPB`, `MBB`, `MSB`, `OCB`, `TCB`, `TPB`, `VIB`, `VPB`.\n")
@@ -563,12 +569,12 @@ def generate_academic_report(bank_df, survey_df, loadings_df, pca, name_map_k3, 
         f.write("#### Cụm 3: Nhóm Ngân hàng Tái cơ cấu (Ngoại lệ Anomaly - 1 ngân hàng)\n")
         f.write("- **Thành viên**: `NVB` (Ngân hàng Quốc dân).\n")
         f.write("- **Hồ sơ tài chính**: ROA âm ($-0.18\\%$), ROE âm ($-3.29\\%$), CIR ăn mòn toàn bộ doanh thu ($82.22\\%$), đệm vốn CAR mỏng nhất ($5.52\\%$).\n")
-        f.write("- **Đặc trưng quản trị rủi ro**: Nợ xấu bùng nổ trung bình **$10.72\\%$**, quán tính nợ xấu mang tính bùng nổ ($\\rho = 1.12 > 1.0$). Kết quả kiểm chứng của thuật toán DBSCAN xác nhận `NVB` là điểm dị biệt tách rời hoàn toàn khỏi không gian phân cụm chuẩn của toàn ngành.\n\n")
+        f.write("- **Đặc trưng quản trị rủi ro**: Nợ xấu bùng nổ trung bình **$10.72\\%$**, quán tính nợ xấu mang tính bùng nổ ($\\rho = 1.12 > 1.0$). Kết quả kiểm chứng của thuật toán DBSCAN ($\\epsilon = 2.0$) xác nhận `NVB` là điểm dị biệt (Noise) tách rời khỏi không gian phân cụm chuẩn, đồng thời phân lập các ngân hàng ở biên cực trị quy mô/hiệu quả (`VCB`, `TCB`, `VPB`).\n\n")
 
         # Mục 6: Đề xuất Quản trị và Đầu tư
         f.write("## 6. KHUYẾN NGHỊ QUẢN TRỊ RỦI RO VÀ CHIẾN LƯỢC ĐẦU TƯ\n\n")
         f.write("### 6.1. Dành cho Cơ quan Quản lý (NHNN) & Quản trị Ngân hàng\n")
-        f.write("1. **Đối với Cụm Trụ cột Big 4**: Cần tạo điều kiện tăng vốn điều lệ thông qua việc giữ lại lợi nhuận hoặc phát hành cổ phiếu thưởng để nâng hệ số CAR (hiện chỉ ở mức $6.39\\%$, thấp hơn mức $10.31\\%$ của nhóm tư nhân), củng cố vị thế dẫn dắt toàn nền kinh tế.\n")
+        f.write("1. **Đối với Cụm Trụ cột Quy mô lớn (Big 4 niêm yết & SHB)**: Cần tạo điều kiện tăng vốn điều lệ thông qua giữ lại lợi nhuận hoặc phát hành cổ phiếu thưởng nhằm nâng dần tỷ lệ vốn chủ sở hữu trên tổng tài sản (`Equity/Assets`, proxy `CAR` hiện ở mức $6.39\\%$, thấp hơn mức $10.31\\%$ của nhóm tư nhân do đòn bẩy tài sản lớn — lưu ý khác với hệ số CAR chuẩn Basel II tính trên RWA), củng cố bộ đệm vốn dẫn dắt hệ thống.\n")
         f.write("2. **Đối với Cụm Bán lẻ Tư nhân**: Mặc dù lợi nhuận rất cao nhưng do quán tính nợ xấu cao ($\\rho = 0.84$), ngân hàng cần nâng tỷ lệ bao phủ nợ xấu (LLR) trong các năm kinh doanh thuận lợi, tránh việc phân phối toàn bộ lợi nhuận mà thiếu bộ đệm cho chu kỳ suy thoái bán lẻ.\n")
         f.write("3. **Đối với Cụm NHTM Nhỏ**: Thúc đẩy chiến lược sáp nhập, hợp nhất (M&A) để tối ưu hóa bộ máy, giảm tỷ lệ chi phí CIR từ mức $54\\%$ về ngưỡng an toàn dưới $40\\%$.\n\n")
 

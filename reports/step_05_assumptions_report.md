@@ -33,7 +33,7 @@
   2. Khi thử nghiệm mô hình Log-Linear $\ln(Y)$, giá trị thống kê Shapiro-Wilk $W$ tăng vọt từ **0.637 lên 0.941**, khẳng định chuyển đổi Logarit giúp nắn phân phối về gần chuẩn hơn.
 
 ### 2.3. Khắc phục Hiện tượng Phương sai Thay đổi (Heteroscedasticity) bằng Sai số chuẩn bền vững HC3:
-- Kiểm định Breusch-Pagan ($LM = 37.96, p < 0.001$) bác bỏ giả thuyết phương sai không đổi do các ngân hàng quy mô khác nhau có biên độ biến động nợ xấu khác nhau.
+- Kiểm định Breusch-Pagan ($LM = 36.54, p = 2.65e-04$) bác bỏ giả thuyết phương sai không đổi do các ngân hàng quy mô khác nhau có biên độ biến động nợ xấu khác nhau.
 - Khi áp dụng **Robust Standard Errors (HC3)**, sai số chuẩn được hiệu chỉnh độc lập với dạng phương sai sai số:
 | Biến số                 |   Hệ số B |   SE Thông Thường |   p-value OLS |   SE Bền Vững (HC3) |   p-value HC3 (Đã Hiệu Chỉnh) |
 |:------------------------|----------:|------------------:|--------------:|--------------------:|------------------------------:|
@@ -52,7 +52,7 @@
 | Macro_Regime_Post_COVID |   0.00183 |           0.00088 |       0.03804 |             0.00121 |                       0.13162 |
 
 > [!IMPORTANT]
-> **Kết luận đắt giá**: Sau khi hiệu chỉnh HC3, biến rủi ro nợ xấu hiện tại **`NPL`** vẫn giữ nguyên mức ý nghĩa thống kê tuyệt đối ($p < 0.0001$), khẳng định mô hình dự báo hoàn toàn vững chắc trước các vi phạm giả định phương sai thay đổi.
+> **Kết luận trung thực sau hiệu chỉnh HC3 (Khắc phục P0):** Trên mô hình OLS 27 ngân hàng (bao gồm ngoại lệ tái cơ cấu `NVB`), sau khi áp dụng Sai số chuẩn mạnh HC3, **duy nhất biến quán tính `NPL` vẫn giữ ý nghĩa thống kê ở mức 5% ($p < 0.0001$)**, trong khi toàn bộ 11 biến nội tại và vĩ mô còn lại đều mất ý nghĩa ở ngưỡng $\alpha = 0.05$ (`CAR` chỉ còn $p = 0.065$, `LDR` $p = 0.127$, `Post_COVID` $p = 0.132$). Nguyên nhân cốt lõi là cú sốc cực đoan của riêng `NVB` (NPL đỉnh 35.3%) đã làm phình sai số chuẩn và **che khuất tín hiệu vĩ mô** của 26 ngân hàng bình thường. Khi thực hiện phân tích đối chứng **OLS Loại trừ `NVB` (26 NH lành mạnh + HC3)** tại Bước 08 (`reports/step_08_evaluation_report.md`), 3 tín hiệu cảnh báo sớm lập tức có ý nghĩa thống kê rất chặt: **`TUI` ($p_{\text{HC3}} = 0.00036$)**, **`CPI` ($p_{\text{HC3}} = 0.00745$)** và **`Credit_Growth` theo quý ($p_{\text{HC3}} = 0.01398$)**.
 
 ## 3. Kết Quả Tự Kiểm Thử (Self-Test Log)
 

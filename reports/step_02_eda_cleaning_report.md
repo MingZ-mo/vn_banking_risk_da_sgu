@@ -55,7 +55,7 @@
 | TUI           |     756 |  34.3929 | 17.6334 |  28.5    |  21      |  11      |  84      |    23.25   |    41      | 17.75   |     1.2387 |     0.8717 |
 
 > [!NOTE]
-> **Nhận xét chuyển biến phân phối**: Sau khi áp dụng quy tắc 3-Sigma, độ lệch (Skewness) của `NPL` giảm từ 6.81 xuống mức phân phối chuẩn hơn, và Kurtosis giảm mạnh giúp loại bỏ hiện tượng đuôi phân phối quá dày (Fat Tail), đảm bảo đáp ứng giả định phân phối chuẩn phần dư trong hồi quy OLS.
+> **Nhận xét chuyển biến phân phối**: Sau khi áp dụng quy tắc 3-Sigma, độ lệch (Skewness) của `NPL` giảm từ 7.58 xuống 1.92, và Kurtosis giảm mạnh giúp loại bỏ hiện tượng đuôi phân phối quá dày (Fat Tail), làm nền tảng đối chứng cho giả định phân phối chuẩn phần dư trong hồi quy OLS.
 
 ## 3. Nhật Ký Chi Tiết Các Điểm Ngoại Lệ 3-Sigma & Giải Thích Bản Chất Kinh Tế
 

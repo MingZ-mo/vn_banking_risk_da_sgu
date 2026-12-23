@@ -15,9 +15,15 @@
 
 ```text
 vn_banking_risk_da_sgu/
-├── a-workSpace/                     # Tài liệu thiết kế & Blueprint dự án
-├── app.py                           # Ứng dụng Web App tương tác (Streamlit Dashboard & Predictor)
-├── requirements.txt                 # Danh mục thư viện Python chuẩn
+├── a-workSpace/                     # Tài liệu thiết kế, bối cảnh & Blueprint dự án
+├── app.py                           # Ứng dụng Web App tương tác 4 Tabs (Streamlit + Plotly)
+├── demo/                            # Trang Web Demo độc lập 100% offline (HTML/CSS/JS)
+│   ├── index.html                   # Mở trực tiếp trên trình duyệt Chrome/Edge
+│   ├── styles.css                   # Giao diện dashboard phân tích ngân hàng
+│   ├── app.js                       # Biểu đồ SVG tương tác & tính trực tiếp OLS No-NVB + KTC 95%
+│   └── data.js                      # Dữ liệu đồng bộ tự động bởi src/build_web_demo_data.py
+├── da_for_dogs.md                   # Cẩm nang tự học DA & đồ án 7 ngày cho người mới bắt đầu
+├── requirements.txt                 # Danh mục thư viện Python chuẩn (gồm streamlit & plotly)
 ├── README.md                        # Hướng dẫn cài đặt & vận hành hệ thống
 ├── data/
 │   ├── raw/                         # Dữ liệu gốc Data.xlsx (13 sheets)
@@ -26,17 +32,20 @@ vn_banking_risk_da_sgu/
 │       ├── clean_data.csv           # 756 dòng sạch (27 NH x 28 Quý)
 │       ├── vn_banks_transformed_unscaled.csv  # 729 dòng phân tập Train/Val/Test
 │       ├── vn_banks_transformed_scaled.csv    # Dữ liệu đã chuẩn hóa StandardScaler
-│       └── vn_banks_clustered_results.csv     # Dữ liệu gán nhãn 4 Cụm & PCA 2D
-├── src/                             # Pipeline 8 bước thực thi tự động (Zero Hallucination)
+│       ├── vn_banks_clustered_results.csv     # Dữ liệu gán nhãn 4 Cụm & PCA 2D
+│       └── vn_banks_test_predictions.csv      # Dự báo thực nghiệm tập Test (81 obs)
+├── src/                             # Pipeline 10 script (step_00..09 theo lộ trình 8 bước KDD + QA) & build demo
 │   ├── step_00_env_and_audit.py     # Bước 00: Khởi tạo môi trường & Kiểm toán 13 sheets
 │   ├── step_01_merge_and_audit.py   # Bước 01: Hợp nhất bảng dữ liệu & Kiểm toán toán học
 │   ├── step_02_eda_and_cleaning.py  # Bước 02: EDA, Thống kê mô tả & Xử lý ngoại lệ 3-Sigma
 │   ├── step_03_transformation.py    # Bước 03: Biến đổi One-Hot, Rời rạc hóa & Chia tập thời gian
 │   ├── step_04_ols_regression.py    # Bước 04: Hồi quy Đa biến OLS, Stepwise & Machine Learning
-│   ├── step_05_assumptions_test.py  # Bước 05: Kiểm định 4 Giả định Thống kê OLS & Khắc phục
+│   ├── step_05_assumptions_test.py  # Bước 05: Kiểm định 4 Giả định Thống kê OLS & Khắc phục HC3
 │   ├── step_06_timeseries_ar.py     # Bước 06: Kiểm định dừng, ACF/PACF, Panel AR(1) & ARIMA
 │   ├── step_07_clustering_models.py # Bước 07: Gom cụm K-Means, Ward Hierarchical & DBSCAN
-│   └── step_08_evaluation_final.py  # Bước 08: Đánh giá tổng hợp & Mô phỏng Stress Testing
+│   ├── step_08_evaluation_final.py  # Bước 08: Đánh giá tổng hợp & Mô phỏng Stress Testing thuần vĩ mô
+│   ├── step_09_final_qa_audit.py    # Bước 09: Kiểm toán chất lượng độc lập & Barem chấm điểm (QA Audit)
+│   └── build_web_demo_data.py       # Đồng bộ dữ liệu thực nghiệm & ma trận hiệp phương sai ra demo/data.js
 └── reports/                         # Báo cáo học thuật chi tiết từng bước & Quyển báo cáo 5 Chương
     ├── FINAL_PROJECT_REPORT_DA_SGU.md # Quyển Báo cáo Đồ án Tổng kết Toàn diện (5 Chương chuẩn DA-SGU)
     ├── step_00_setup_report.md
@@ -47,7 +56,9 @@ vn_banking_risk_da_sgu/
     ├── step_05_assumptions_report.md
     ├── step_06_timeseries_ar_report.md
     ├── step_07_clustering_report.md
-    └── figures/                     # 15 Biểu đồ chuẩn xuất bản 300 DPI (fig_01 đến fig_15)
+    ├── step_08_evaluation_report.md
+    ├── step_09_final_qa_audit_report.md
+    └── figures/                     # 19 Biểu đồ chuẩn xuất bản 300 DPI (fig_00 đến fig_15 + completeness)
 ```
 
 ---
@@ -65,7 +76,7 @@ cd d:\A_Project\vn_banking_risk_da_sgu
 pip install -r requirements.txt
 ```
 
-### 2. Thực thi Pipeline 8 bước theo đúng chuẩn KDD - DA SGU
+### 2. Thực thi Pipeline chuẩn KDD - DA SGU (`step_00` đến `step_09`)
 Các script được thiết kế độc lập, có cơ chế tự kiểm thử (Self-test) và xuất báo cáo tự động:
 
 ```bash
@@ -95,15 +106,25 @@ python src/step_07_clustering_models.py
 
 # Bước 08: Đánh giá tổng hợp toàn diện & Mô phỏng Stress Testing kịch bản vĩ mô
 python src/step_08_evaluation_final.py
+
+# Bước 09: Kiểm toán chất lượng độc lập (QA Audit) & Xuất báo cáo nghiệm thu
+python src/step_09_final_qa_audit.py
+
+# (Tùy chọn) Đồng bộ lại dữ liệu thực nghiệm cho trang Web Demo độc lập
+python src/build_web_demo_data.py
 ```
 
-### 3. Khởi chạy Ứng dụng Web App Tương tác (Streamlit)
-Ứng dụng đáp ứng 20% điểm số "Sản phẩm và Ứng dụng thực tế" theo Rubric giảng viên:
+### 3. Khởi chạy Ứng dụng Demo Tương tác (2 Phiên bản Đồng bộ)
+Đáp ứng trọn vẹn 20% điểm số "Sản phẩm và Ứng dụng thực tế" theo Rubric giảng viên với **4 Tabs tương tác** (KPI & Combo/Radar, Phân cụm PCA 2D, Stress Testing 1Q/4Q đồng bộ kịch bản, và Đánh giá Mô hình tập Test 81 vs 78 obs + HC3):
 
-```bash
-streamlit run app.py
-```
-Ứng dụng sẽ tự động mở trên trình duyệt tại địa chỉ: `http://localhost:8501`.
+1. **Phiên bản Web App Streamlit (Python):**
+   ```bash
+   streamlit run app.py
+   ```
+   Ứng dụng mở trên trình duyệt tại địa chỉ: `http://localhost:8501`.
+
+2. **Phiên bản Trang Web Demo Độc lập (Offline HTML/CSS/JS):**
+   - Mở trực tiếp file `demo/index.html` bằng Chrome/Edge — chạy 100% offline không cần cài Python hay máy chủ (tự dùng font hệ thống khi không có mạng), nhúng đầy đủ dữ liệu sạch & ma trận hiệp phương sai `OLS No-NVB` để tính trực tiếp Stress Testing 1Q [KTC 95%] & 4Q trên trình duyệt.
 
 ---
 
@@ -115,18 +136,21 @@ streamlit run app.py
 - **Cụm 1 - NHTM Quy mô Nhỏ & Trung bình (12 NH):** Quy mô khiêm tốn (**139,596 Tỷ VNĐ**), chi phí vận hành đè nặng (**CIR = 54.24%**), sinh lời khiêm tốn (**ROA = 0.84%**).
 - **Cụm 3 - Ngân hàng Tái cơ cấu (Ngoại lệ NVB - 1 NH):** Nợ xấu trung bình **10.72%**, quán tính nợ bùng nổ ($\rho = 1.12 > 1.0$), được DBSCAN tự động cô lập thành điểm dị biệt (Noise/Outlier).
 
-### 2. So sánh Năng lực Dự báo trên Tập Test Độc lập (2024Q2 - 2024Q4, 81 quan sát)
-| Thứ hạng | Mô hình Dự báo | $R^2$ Test Set | MAE (%) | RMSE (%) | MAPE (%) | Đánh giá |
-|:---:|:---|:---:|:---:|:---:|:---:|:---|
-| **#1** | **Panel AR(1) Loại trừ NVB** | **0.9341** | **0.4303%** | **1.0117%** | **14.54%** | **Vô địch**: Tối ưu gom mẫu triệt tiêu phương sai |
-| #2 | **Random Forest Regressor** | **0.8826** | **0.4998%** | **1.3504%** | **15.50%** | Nắm bắt tốt tương tác phi tuyến |
-| #3 | **Naive Baseline ($y_{t+1} = y_t$)** | **0.8508** | **0.5407%** | **1.5222%** | **14.43%** | Chuẩn cơ sở rất mạnh trong tài chính |
-| #4 | **Hồi quy Đa biến OLS Tối ưu** | **0.7579** | **0.6764%** | **1.9392%** | **18.42%** | Đã khắc phục đa cộng tuyến (VIF < 3.3) |
+### 2. So sánh Năng lực Dự báo trên Tập Test Độc lập (2024Q2 - 2024Q4)
+| Hạng (81 obs) | Mô hình Dự báo | $R^2$ (81 obs) | MAE (81 obs) | RMSE (81 obs) | $R^2$ (78 obs, No NVB) | MAE (78 obs, No NVB) |
+|:---:|:---|:---:|:---:|:---:|:---:|:---:|
+| **#1** | **Hồi quy Đa biến OLS (26 NH - loại NVB)** | **0.9411** | **0.4365%** | **0.9564%** | 0.8249 | 0.3194% |
+| **#2** | **Panel AR(1) Loại trừ NVB (26 NH)** | **0.9341** | **0.4303%** | **1.0117%** | **0.8402** | 0.2960% |
+| **#3** | **Random Forest Regressor** | **0.8826** | **0.4998%** | **1.3504%** | **0.8414** | 0.2966% |
+| **#4** | **Naive Baseline ($y_{t+1} = y_t$)** | **0.8508** | **0.5407%** | **1.5222%** | **0.8398** | **0.2885%** |
+| #5 | **Hồi quy Đa biến OLS (27 NH - có NVB)** | 0.7579 | 0.6764% | 1.9392% | 0.7677 | 0.3444% |
 
-### 3. Kiểm định Sức chịu đựng Rủi ro Nợ xấu (Stress Testing)
-- **Kịch bản Cơ sở (Baseline - GDP 6.5%, CPI 103.5):** Tỷ lệ nợ xấu dự báo toàn ngành là **2.72%** (95% CI: $[2.52\%, 2.92\%]$).
-- **Kịch bản Căng thẳng (Adverse Stress - GDP 3.5%, CPI 104.5, TUI 75):** Tỷ lệ nợ xấu vọt lên **3.35%** (95% CI: $[3.16\%, 3.53\%]$), vượt ngưỡng trần an toàn $3.0\%$ của NHNN!
-- **Kịch bản Phục hồi (Favorable - GDP 7.5%, CPI 102.5, CAR +2%):** Nợ xấu hạ nhiệt về **2.31%** (95% CI: $[2.06\%, 2.56\%]$).
+*(Trên OLS Loại trừ NVB + HC3, 3 yếu tố cảnh báo sớm ngoài `NPL_t` có ý nghĩa thống kê chặt ở $p_{\text{HC3}} < 0.02$: **`TUI`** $p=0.00036$, **`CPI`** $p=0.00745$, và **`Credit_Growth` QoQ** $p=0.01398$.)*
+
+### 3. Kiểm định Sức chịu đựng Thuần Vĩ mô (Stress Testing — OLS No-NVB, không nhân tay NPL)
+- **Kịch bản Cơ sở (Baseline - GDP 6.5%, CPI 103.5, TUI 35, Credit Growth 3.5%/quý):** Nợ xấu 26 NH lành mạnh là **2.11%** ở quý `t+1` (95% CI: $[2.02\%, 2.20\%]$) và **2.26%** tích lũy sau 4 quý.
+- **Kịch bản Căng thẳng (Adverse Stress - GDP 3.5%, CPI 105.5, TUI 85, Credit Growth 5.5%/quý):** Nợ xấu vọt lên **2.49%** ngay ở `t+1` ($+0.38\%$, 95% CI: $[2.33\%, 2.65\%]$) và tích lũy lên **3.48%** sau 4 quý, vượt ngưỡng trần an toàn $3.0\%$ của NHNN (Cụm Nhỏ/TB lên tới **3.66%**).
+- **Kịch bản Phục hồi (Favorable - GDP 7.5%, CPI 102.0, TUI 15, Credit Growth 3.0%/quý):** Nợ xấu hạ nhiệt về **1.92%** ở `t+1` (95% CI: $[1.79\%, 2.06\%]$) và **1.65%** sau 4 quý.
 
 ---
 

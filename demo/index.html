@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VN Banking Risk & Clustering Desk | DA - SGU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+          <rect width="38" height="38" rx="8" fill="#0B5D69" />
+          <path d="M19 7L30 13.2V15.4H8V13.2L19 7Z" fill="#E6F4F6" />
+          <rect x="10.5" y="17.5" width="3.2" height="9.5" fill="#FFFFFF" />
+          <rect x="17.4" y="17.5" width="3.2" height="9.5" fill="#FFFFFF" />
+          <rect x="24.3" y="17.5" width="3.2" height="9.5" fill="#FFFFFF" />
+          <rect x="8" y="28.5" width="22" height="2.6" rx="1.2" fill="#8CD2DB" />
+        </svg>
+        <div>
+          <h1 class="brand-title">Đánh giá Sức khỏe Tài chính & Cảnh báo sớm Nợ xấu NHTM Việt Nam</h1>
+          <p class="brand-sub">Đồ án Phân tích Dữ liệu (DA - SGU) — 27 Ngân hàng Thương mại (2018Q1 – 2024Q4, 756 quan sát sạch)</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Chuyển đổi góc nhìn phân tích">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" data-tab="profile">Hồ sơ Ngân hàng</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="clustering">Phân cụm & PCA 2D</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="stress">Stress Testing & Dự báo</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="evaluation">Đánh giá Mô hình</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Analytical Rail -->
+    <aside class="rail" aria-label="Bộ lọc và hồ sơ ngân hàng">
+      <section class="rail-section">
+        <label class="field-label" for="bankSelect">Ngân hàng đang phân tích</label>
+        <select id="bankSelect" class="select-input"></select>
+
+        <div class="quick-picks" aria-label="Chọn nhanh ngân hàng tiêu biểu">
+          <button type="button" class="quick-btn" data-bank="VCB">VCB (Big 4)</button>
+          <button type="button" class="quick-btn" data-bank="VPB">VPB (Bán lẻ)</button>
+          <button type="button" class="quick-btn" data-bank="BVB">BVB (Nhỏ/TB)</button>
+          <button type="button" class="quick-btn" data-bank="NVB">NVB (Ngoại lệ)</button>
+        </div>
+      </section>
+
+      <section class="identity-card" id="bankIdentityCard"></section>
+
+      <section class="rail-section">
+        <span class="field-label">Giai đoạn vĩ mô</span>
+        <div class="regime-group" id="regimeGroup" role="radiogroup" aria-label="Lọc giai đoạn vĩ mô">
+          <button type="button" class="regime-btn is-active" data-regime="ALL">Toàn bộ (2018–2024)</button>
+          <button type="button" class="regime-btn" data-regime="Pre_COVID">Trước COVID (18–19)</button>
+          <button type="button" class="regime-btn" data-regime="COVID">Trong COVID (20–21)</button>
+          <button type="button" class="regime-btn" data-regime="Post_COVID">Hậu COVID (22–24)</button>
+        </div>
+      </section>
+
+      <details class="facts-drawer">
+        <summary>10 Con số Vàng bảo vệ đồ án</summary>
+        <ul class="facts-list">
+          <li><strong>756 quan sát sạch:</strong> 27 NHTM trong 28 quý liên tục (2018Q1–2024Q4).</li>
+          <li><strong>19 ô NPL = 0:</strong> Xử lý bằng <code>ffill</code> nội bộ kết hợp trung vị nhóm.</li>
+          <li><strong>77.8% / 11.1% / 11.1%:</strong> Chia tập Train / Val / Test theo trật tự thời gian.</li>
+          <li><strong>k = 4 (Silhouette 0.2793):</strong> Tách rõ 4 nhóm nghiệp vụ đồng nhất DBSCAN.</li>
+          <li><strong>ρ = 0.41 vs 0.84:</strong> Cụm Big 4 &amp; SHB biến động hẹp, Bán lẻ tư nhân nợ bám dai.</li>
+          <li><strong>69.49% phương sai:</strong> Giải thích trên mặt phẳng PCA 2D (PC1 + PC2).</li>
+          <li><strong>3 tín hiệu HC3 (p &lt; 0.02):</strong> TUI, CPI và tăng trưởng tín dụng QoQ.</li>
+          <li><strong>R² = 0.9411:</strong> Mô hình OLS No-NVB dẫn đầu trên đủ 81 obs Test.</li>
+          <li><strong>52.3% vs 19.3%:</strong> Tỷ lệ vùng an toàn (&lt;1.5%) ở NH Lớn vs NH Nhỏ.</li>
+          <li><strong>3.48% sau 4 quý:</strong> NPL 26 NH vượt trần 3.0% NHNN ở kịch bản Căng thẳng.</li>
+        </ul>
+      </details>
+    </aside>
+
+    <!-- Main Analytical Canvas -->
+    <main class="canvas">
+      <!-- TAB 1: BANK PROFILE -->
+      <section class="tab-panel is-active" id="panel-profile" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2 id="profileHeading">Hồ sơ Tài chính</h2>
+            <p class="panel-desc" id="profileSubheading"></p>
+          </div>
+          <div class="sbv-pill" id="profileRiskPill"></div>
+        </div>
+
+        <div class="kpi-strip" id="kpiStrip"></div>
+
+        <div class="grid-asymmetric">
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Diễn biến Sinh lời (ROA, ROE) và Nợ xấu (NPL)</h3>
+              <div class="legend-inline">
+                <span class="leg-item"><i class="swatch" style="background:#1B7A4E"></i>ROA (%)</span>
+                <span class="leg-item"><i class="swatch" style="background:#0B5D69;opacity:0.55"></i>ROE (%)</span>
+                <span class="leg-item"><i class="swatch-line" style="border-color:#C43B2B"></i>NPL ngân hàng</span>
+                <span class="leg-item"><i class="swatch-line dashed" style="border-color:#4A6070"></i>TB 26 NH</span>
+              </div>
+            </div>
+            <div class="chart-host" id="comboChartHost"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>So sánh Năng lực Tài chính với Ngành</h3>
+              <span class="sheet-note">Điểm chuẩn hóa 0–100 (trên 26 NH lành mạnh)</span>
+            </div>
+            <div class="chart-host" id="radarChartHost"></div>
+          </article>
+        </div>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <h3 id="peerTableTitle">Ngân hàng trong cùng phân cụm</h3>
+            <span class="sheet-note">Nhấn vào bất kỳ dòng nào để chuyển ngân hàng đang xem</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="peerTable"></table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 2: CLUSTERING & PCA 2D -->
+      <section class="tab-panel" id="panel-clustering" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Không gian Phân cụm Sức khỏe Ngân hàng (K-Means k = 4 & PCA 2D)</h2>
+            <p class="panel-desc">Hai thành phần chính PC1 (50.98% — Quy mô & Sinh lời) và PC2 (18.51% — Đệm vốn & Quán tính nợ) giải thích 69.49% phương sai của 8 chỉ tiêu chuẩn hóa.</p>
+          </div>
+        </div>
+
+        <div class="cluster-filter-bar" id="clusterFilterBar"></div>
+
+        <div class="grid-asymmetric">
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Bản đồ Vị thế 27 NHTM trên Mặt phẳng PCA 2D</h3>
+              <span class="sheet-note">Kích thước bóng tỷ lệ với Tổng tài sản — Nhấn vào điểm để chọn ngân hàng</span>
+            </div>
+            <div class="chart-host" id="pcaChartHost"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Phân hóa Quán tính Nợ xấu (ρ) giữa 4 Cụm</h3>
+              <span class="sheet-note">Ngưỡng ρ = 1.0 phân tách trạng thái dừng và bùng nổ</span>
+            </div>
+            <div class="chart-host" id="rhoChartHost"></div>
+
+            <div class="sub-block">
+              <h4 class="sub-title">Tóm tắt đặc trưng 4 Cụm</h4>
+              <div class="table-wrap">
+                <table class="data-table compact" id="clusterTable"></table>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 3: STRESS TESTING & FORECASTING -->
+      <section class="tab-panel" id="panel-stress" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 id="stressHeading">Mô phỏng Stress Testing & Cảnh báo sớm Nợ xấu</h2>
+            <p class="panel-desc">Sử dụng mô hình OLS No-NVB (26 NH lành mạnh, ρ = 0.8601 &lt; 1). Kịch bản áp cú sốc thuần vĩ mô & nội tại — không nhân tay NPL gốc, tín dụng tính theo quý (QoQ).</p>
+          </div>
+        </div>
+
+        <div class="preset-bar" role="group" aria-label="Chọn kịch bản vĩ mô định sẵn">
+          <button type="button" class="preset-btn is-active" data-preset="baseline">
+            <strong>Kịch bản Cơ sở (Baseline)</strong>
+            <span>GDP 6.5%, CPI 103.5, TUI 35, Tín dụng 3.5%/quý</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="stress">
+            <strong>Kịch bản Căng thẳng (Adverse Stress)</strong>
+            <span>GDP 3.5%, CPI 105.5, TUI 85, Tín dụng 5.5%/quý</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="favorable">
+            <strong>Kịch bản Phục hồi (Favorable)</strong>
+            <span>GDP 7.5%, CPI 102.0, TUI 15, Tín dụng 3.0%/quý</span>
+          </button>
+        </div>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <h3>Bảng Tham số Mô phỏng (Nội tại Ngân hàng & Vĩ mô)</h3>
+            <button type="button" class="link-reset" id="resetSlidersBtn">Khôi phục số liệu mới nhất của ngân hàng</button>
+          </div>
+          <div class="sliders-grid" id="slidersGrid"></div>
+        </article>
+
+        <div class="risk-banner" id="riskBanner"></div>
+
+        <div class="grid-stress-output">
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Thước đo Rủi ro Nợ xấu (Quý t+1)</h3>
+              <span class="sheet-note">Trần an toàn NHNN: 3.0%</span>
+            </div>
+            <div class="chart-host" id="gaugeChartHost"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Quỹ đạo Tích lũy 4 Quý (t → t+4, Dự báo Đệ quy)</h3>
+              <div class="legend-inline">
+                <span class="leg-item"><i class="swatch-line" style="border-color:#0B5D69"></i>Đang mô phỏng</span>
+                <span class="leg-item"><i class="swatch-line dashed" style="border-color:#4A6070"></i>Cơ sở</span>
+                <span class="leg-item"><i class="swatch-line dotted" style="border-color:#C43B2B"></i>Căng thẳng</span>
+              </div>
+            </div>
+            <div class="chart-host" id="trajectoryChartHost"></div>
+          </article>
+        </div>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <h3>Ma trận Stress Testing Toàn ngành & 3 Cụm Ngân hàng lành mạnh</h3>
+            <span class="sheet-note">Tính trực tiếp từ ma trận hiệp phương sai OLS No-NVB (khớp Bước 08)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="clusterStressTable"></table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 4: MODEL EVALUATION & TEST SET -->
+      <section class="tab-panel" id="panel-evaluation" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Đánh giá Đa mô hình trên Tập Test Độc lập (2024Q2 – 2024Q4)</h2>
+            <p class="panel-desc">Đối chiếu song song toàn bộ 81 quan sát Test (gồm ngoại lệ tái cơ cấu NVB) và 78 quan sát của 26 ngân hàng lành mạnh để phản ánh trung thực hiệu năng so với Naive Baseline.</p>
+          </div>
+          <div class="scope-switch" role="group" aria-label="Chọn phạm vi tập Test">
+            <button type="button" class="scope-btn is-active" data-scope="all_81">Toàn bộ 81 obs (gồm NVB)</button>
+            <button type="button" class="scope-btn" data-scope="healthy_78">26 NH lành mạnh (78 obs)</button>
+          </div>
+        </div>
+
+        <div class="grid-asymmetric">
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3 id="leaderboardTitle">Xếp hạng Hiệu năng Mô hình (R² Test)</h3>
+              <span class="sheet-note">Sắp xếp giảm dần theo R²</span>
+            </div>
+            <div class="chart-host" id="leaderboardChartHost"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Bảng Chỉ số Sai số Chi tiết</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="metricsTable"></table>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid-equal">
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Thực tế vs. Dự báo trên Tập Test</h3>
+              <select id="testModelSelect" class="select-compact" aria-label="Chọn mô hình đối chiếu">
+                <option value="pred_ols_nonvb">OLS Đa biến (26 NH - loại NVB)</option>
+                <option value="pred_ar1_nonvb">Panel AR(1) (26 NH - loại NVB)</option>
+                <option value="pred_ols_all">OLS Đa biến (27 NH - có NVB)</option>
+              </select>
+            </div>
+            <div class="chart-host" id="avpChartHost"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <h3>Kiểm định Hệ số Bền vững HC3 (OLS No-NVB)</h3>
+              <span class="sheet-note">Các biến có ý nghĩa ở mức α = 5% được đánh dấu nổi bật</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="hc3Table"></table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    Đồ án Môn học Phân tích Dữ liệu (DA - SGU) — Dữ liệu kiểm toán thực tế từ <code>Data.xlsx</code> (27 NHTM, 2018Q1–2024Q4). Chạy độc lập 100% trên trình duyệt.
+  </footer>
+
+  <!-- Shared Interactive Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
